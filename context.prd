@@ -1,0 +1,581 @@
+# PROJECT: LUDO KALESH — Multiplayer Ludo with Custom Meme & Sound Reactions
+
+Act as a senior full-stack developer, game developer and UI/UX designer. Build a complete, functional, real-time multiplayer Ludo web application called **Ludo Kalesh**.
+
+This is a personal project intended for a small group of friends (approximately 10–15 users, with usually one active game and at most 2–3 simultaneous games).
+
+The goal is to create a traditional Ludo game with a funny twist: players can upload their own memes, GIFs, images and short audio clips, which automatically play on EVERY player's screen when specific game events occur.
+
+This should be a fully playable game, not just a UI prototype.
+
+---
+
+# 1. TECHNOLOGY STACK
+
+Use the following stack:
+
+Frontend:
+- React
+- Vite
+- JavaScript or TypeScript (prefer TypeScript)
+- Tailwind CSS
+- Framer Motion for animations
+- Lucide React for icons
+
+Backend and Infrastructure:
+- Supabase PostgreSQL for database.
+- Supabase Realtime for multiplayer communication.
+- Supabase Storage for images, GIFs and audio.
+- Cloudflare Pages for frontend hosting.
+- Supabase Edge Functions or secure server-side logic for authoritative game operations where appropriate.
+
+Keep the architecture lightweight. Do not introduce unnecessary infrastructure, microservices, Redis, Kubernetes or expensive third-party services.
+
+Use free-tier services wherever possible.
+
+---
+
+# 2. CORE GAMEPLAY
+
+Build a traditional four-player Ludo game.
+
+Game requirements:
+
+- Four players per game.
+- Each player has four tokens.
+- Four different player colours: Red, Green, Yellow and Blue.
+- A traditional Ludo board layout.
+- Dice rolling from 1 to 6.
+- Players need a six to bring a token out of their base.
+- Tokens move according to the dice result.
+- Players can capture opponent tokens.
+- Captured tokens return to their respective bases.
+- Include safe cells where tokens cannot be captured.
+- Implement home columns.
+- Tokens must reach their respective home positions.
+- A player wins when all four tokens reach home.
+- Implement extra turns according to standard Ludo rules.
+- Implement the three consecutive sixes rule.
+- Handle invalid moves and situations where no valid moves are available.
+
+Follow a consistent standard Ludo rule set. Keep game rules configurable so they can be adjusted later.
+
+IMPORTANT:
+The game logic must be independent of the UI.
+
+Create a separate game engine containing functions for:
+- rollDice()
+- getValidMoves()
+- moveToken()
+- captureToken()
+- checkWinner()
+- changeTurn()
+- calculateNextGameState()
+
+Do not put all game logic inside React components.
+
+The server must be authoritative for dice rolls, player turns, token movements, captures and winning conditions. Clients must not be allowed to arbitrarily modify the game state.
+
+---
+
+# 3. MULTIPLAYER SYSTEM
+
+The game must support private rooms.
+
+User journey:
+
+1. A user visits the website.
+2. They enter a nickname.
+3. They can create a new room.
+4. The system generates a unique room code.
+5. Other friends can join using that room code.
+6. Players can see who has joined.
+7. The host can start the game once the room has four players, or when the selected player count is satisfied.
+8. All players see the same Ludo board and game state.
+9. Dice rolls, token movements and game events synchronise in real time.
+10. When someone leaves, handle disconnection gracefully.
+
+Allow a game to be played with 2, 3 or 4 players, while preserving the correct Ludo board positions and turn order.
+
+Do not require Google authentication or complicated account creation for the MVP.
+
+Use guest players with unique session identifiers and nicknames.
+
+Room requirements:
+- Unique room codes.
+- Room capacity of four players.
+- Private room access.
+- Host controls.
+- Player ready status.
+- Reconnection support.
+- Handle abandoned rooms.
+- Prevent duplicate moves and conflicting game actions.
+
+---
+
+# 4. THE MOST IMPORTANT FEATURE: CUSTOM TROLL / MEME SYSTEM
+
+This is the core differentiating feature of Ludo Kalesh.
+
+Every player should be able to configure their own custom reactions before the game begins.
+
+Create a dedicated Troll Setup screen.
+
+Each player should be able to configure the following events:
+
+EVENT A: KILL OPPONENT
+When a player captures another player's token, the ATTACKING PLAYER'S configured meme/audio plays.
+
+EVENT B: TOKEN REACHES HOME
+When a player's token successfully reaches its final home position, that TOKEN OWNER'S configured reaction plays.
+
+EVENT C: ROLL A SIX
+When a player rolls a six, that PLAYER'S configured reaction plays.
+
+EVENT D: ENTER HOME COLUMN
+When a player's token enters their home column, that TOKEN OWNER'S configured reaction plays.
+
+EVENT E: WIN GAME
+When a player wins the game, that WINNER'S configured victory reaction plays.
+
+Additional events can be added later.
+
+## CRITICAL RULE — NEVER IMPLEMENT DOUBLE REACTIONS
+
+This rule is extremely important.
+
+There must be ONLY ONE reaction for any triggering event.
+
+Example:
+
+Player A kills Player B's token.
+
+- Player A has uploaded a meme for KILL OPPONENT.
+- Player B has also uploaded a meme for KILL OPPONENT.
+- ONLY PLAYER A'S meme plays.
+- Player B's meme must NOT play.
+- The victim's configuration must be completely ignored.
+- The same media must play on every player's screen.
+
+Another example:
+
+Player C kills Player D.
+
+- Player C has not uploaded any media for KILL OPPONENT.
+- Nothing should happen.
+- Do not play Player D's media.
+- Do not play a default meme.
+- Do not play a fallback sound.
+- Do not generate any reaction.
+
+The golden rule:
+
+**WHOEVER PERFORMS THE ACTION OWNS THE REACTION.**
+
+The game must identify the player responsible for the triggering action and retrieve only that player's configured media for that event.
+
+There should be NO separate TOKEN_KILLED or DEATH event that triggers the victim's meme.
+
+Do not implement reactions based on both attacker and victim.
+
+## Media configuration
+
+For every event, the player should have these options:
+
+1. Image/GIF only.
+2. Audio only.
+3. Image/GIF + audio.
+4. No reaction.
+
+Allow users to upload:
+- JPG
+- JPEG
+- PNG
+- WebP
+- GIF
+- MP3
+- WAV
+- OGG
+- WebM audio where supported.
+
+Audio duration must be strictly limited to a maximum of FIVE SECONDS.
+
+Validate the actual audio duration, not just the file extension or filename.
+
+Set reasonable file-size limits and validate MIME types.
+
+Allow players to:
+- Preview uploaded images.
+- Preview uploaded GIFs.
+- Play uploaded audio.
+- Replace uploaded media.
+- Remove uploaded media.
+- See which events have configured reactions.
+
+Use Supabase Storage for media files.
+
+Store media URLs and event configurations in the database.
+
+Do not transmit actual media files through Supabase Realtime.
+
+---
+
+# 5. HOW TROLL REACTIONS MUST WORK
+
+Implement a centralised reaction event system.
+
+Example:
+
+Player A captures Player B's token.
+
+The game engine detects the capture.
+
+It creates an event such as:
+
+{
+  "type": "KILL_OPPONENT",
+  "actor_id": "player_A",
+  "room_id": "room_123",
+  "event_id": "unique_event_id"
+}
+
+The system retrieves Player A's configured KILL_OPPONENT media.
+
+If no media is configured, stop processing the reaction.
+
+If media exists, broadcast the following information to all players in that room:
+
+{
+  "type": "TROLL_EVENT",
+  "event_id": "unique_event_id",
+  "actor_id": "player_A",
+  "image_url": "uploaded_image_url",
+  "audio_url": "uploaded_audio_url",
+  "duration": 4000
+}
+
+Every connected client should listen for this event.
+
+All clients should display the same image and play the same audio simultaneously.
+
+Important implementation requirements:
+
+- One event should result in one reaction.
+- Prevent duplicate event processing.
+- Use unique event IDs.
+- The reaction must be broadcast to everyone in the room.
+- Do not broadcast media events when the player has not configured media.
+- Do not allow the victim's configuration to trigger a reaction.
+- Make sure reactions are associated with the correct room.
+- Preload relevant media before the game begins.
+- If audio is blocked by browser autoplay restrictions, ask the user to enable audio through an initial interaction.
+- Handle image and audio playback gracefully if one media resource fails.
+
+## Reaction presentation
+
+When a reaction triggers:
+
+- Show the meme prominently in the centre of the screen.
+- Add a smooth entrance animation.
+- Play the corresponding audio clip.
+- Automatically dismiss the reaction.
+- Keep the Ludo board visible in the background.
+- Do not permanently interrupt the game.
+- Ensure reactions do not interfere with dice rolls or token movement.
+
+If multiple reactions trigger close together, use a small queue to avoid overlapping audio. Give priority to preserving event order.
+
+---
+
+# 6. USER INTERFACE AND DESIGN
+
+The UI should look like a polished, modern casual gaming website.
+
+Do NOT make it look like an enterprise dashboard.
+
+Design direction:
+
+- Colourful and playful.
+- Modern and clean.
+- Smooth transitions.
+- Rounded cards.
+- Attractive typography.
+- Subtle shadows.
+- Responsive design.
+- Mobile-first layout.
+
+Use a traditional Ludo board with recognisable four-colour zones.
+
+The game board must be the primary visual focus.
+
+## Required screens
+
+SCREEN 1: LANDING PAGE
+
+Display:
+- Ludo Kalesh logo/title.
+- Funny tagline.
+- Create Room button.
+- Join Room button.
+- Small explanation of the game.
+- Playful background elements.
+
+SCREEN 2: PLAYER SETUP
+
+Allow:
+- Enter nickname.
+- Select preferred player colour if available.
+- Create or join a room.
+
+SCREEN 3: ROOM LOBBY
+
+Display:
+- Room code.
+- Copy room code button.
+- Joined players.
+- Their selected colours.
+- Ready status.
+- Host controls.
+- Troll Setup button.
+- Start Game button.
+
+SCREEN 4: TROLL SETUP
+
+Display event cards for:
+- Kill Opponent.
+- Roll a Six.
+- Enter Home Column.
+- Token Reaches Home.
+- Win Game.
+
+Each event card should support image/audio uploads and previews.
+
+SCREEN 5: GAME SCREEN
+
+Display:
+- Ludo board.
+- Player information.
+- Current turn indicator.
+- Dice.
+- Token selection.
+- Game status.
+- Reaction display.
+- Soundboard button.
+
+SCREEN 6: GAME RESULT
+
+Display:
+- Winner.
+- Final game statistics.
+- Tokens captured.
+- Sixes rolled.
+- Custom victory reaction.
+- Play Again button.
+- Return to Lobby button.
+
+---
+
+# 7. SOUND EFFECTS AND REACTION SOUNDBOARD
+
+In addition to automatic reactions, consider a manually accessible soundboard.
+
+Players can upload a few custom sound effects and trigger them manually during gameplay.
+
+Requirements:
+- Maximum five seconds per audio clip.
+- Small soundboard interface.
+- Broadcast sounds to everyone in the room.
+- Add a cooldown to prevent spam.
+- Show which player triggered the sound.
+
+Keep this feature secondary to the automatic event-based reaction system.
+
+---
+
+# 8. DATABASE DESIGN
+
+Design a clean and scalable Supabase schema.
+
+Suggested tables:
+
+profiles:
+- id
+- nickname
+- created_at
+
+rooms:
+- id
+- room_code
+- host_id
+- status
+- created_at
+
+room_players:
+- id
+- room_id
+- player_id
+- colour
+- is_ready
+- joined_at
+
+game_states:
+- id
+- room_id
+- current_turn
+- board_state
+- dice_value
+- game_status
+- updated_at
+- version
+
+player_media:
+- id
+- player_id
+- event_type
+- image_url
+- audio_url
+- created_at
+
+game_events:
+- id
+- room_id
+- actor_id
+- event_type
+- payload
+- created_at
+
+Adapt the schema if a better structure is needed.
+
+Implement appropriate Supabase Row Level Security policies.
+
+Ensure that:
+- Players can only access rooms they belong to.
+- Players cannot overwrite another player's media configuration.
+- Only authorised game operations can modify game state.
+- Room events are private to the room.
+- Storage uploads have appropriate restrictions.
+
+Do not expose Supabase service-role keys in the frontend.
+
+---
+
+# 9. PERFORMANCE AND INFRASTRUCTURE
+
+This project is designed for small-scale personal usage.
+
+Expected load:
+- 10–15 total users.
+- 2–4 players per game.
+- Usually one active game.
+- Maximum approximately three simultaneous games.
+
+Optimise for low cost and simplicity.
+
+Use free-tier hosting and storage where possible.
+
+Requirements:
+- Avoid unnecessary API requests.
+- Compress uploaded images.
+- Limit audio duration and file size.
+- Preload configured reactions.
+- Clean up unused uploaded files where practical.
+- Handle network interruptions.
+- Reconnect users automatically.
+- Keep database queries efficient.
+
+Do not introduce paid dependencies without first explaining why they are necessary.
+
+---
+
+# 10. DEVELOPMENT METHODOLOGY
+
+Do not attempt to create the entire application as a single unstructured implementation.
+
+Follow these stages:
+
+PHASE 1:
+- Inspect the existing project directory.
+- Understand the existing setup.
+- Initialise the application if necessary.
+- Set up React, Vite and Tailwind.
+- Build the landing page and basic navigation.
+- Create the Ludo board UI.
+- Implement the standalone Ludo game engine.
+- Test game rules thoroughly.
+
+PHASE 2:
+- Set up Supabase.
+- Create database migrations.
+- Implement guest player sessions.
+- Implement room creation and joining.
+- Implement realtime game synchronisation.
+- Test four-player multiplayer gameplay.
+
+PHASE 3:
+- Build Troll Setup.
+- Implement media uploads.
+- Implement image, GIF and audio previews.
+- Implement event-to-media configuration.
+- Implement the centralised reaction event system.
+- Implement room-wide reaction broadcasting.
+- Verify the single-reaction rule with multiple test players.
+
+PHASE 4:
+- Build the soundboard.
+- Add game statistics.
+- Add animations.
+- Implement reconnection.
+- Improve mobile responsiveness.
+- Perform security and performance testing.
+
+PHASE 5:
+- Prepare the application for deployment.
+- Configure environment variables.
+- Document Supabase setup.
+- Provide deployment instructions for Cloudflare Pages.
+- Create a README explaining how to run the application locally.
+
+---
+
+# 11. IMPORTANT DEVELOPMENT RULES
+
+1. Build real functionality. Do not create buttons that do nothing.
+2. Do not use mock data as a substitute for working multiplayer functionality.
+3. Do not hardcode fake players or fake game results.
+4. Keep game logic separate from UI components.
+5. Use reusable React components.
+6. Use TypeScript types for game state, players, events and media configurations.
+7. Handle loading, error and empty states.
+8. Make the application responsive.
+9. Never expose private environment variables.
+10. Do not overengineer the infrastructure.
+11. Keep code readable and maintainable.
+12. Test important game mechanics before moving to the next phase.
+13. Never implement a victim-triggered meme when another player kills their token.
+14. Never play two memes for one event.
+15. If the responsible player's event configuration is empty, absolutely nothing should play.
+
+---
+
+# 12. FIRST ACTION
+
+Before writing code:
+
+1. Inspect the current workspace.
+2. Create a clear project architecture.
+3. Identify the implementation phases.
+4. Create a detailed task checklist.
+5. Identify the Supabase environment variables required.
+6. Start implementing Phase 1.
+
+Do not stop after creating a plan. Begin actual development and build the application incrementally.
+
+When you finish each phase, explain:
+- What was implemented.
+- Which files were created or modified.
+- How to test it.
+- What remains.
+
+The ultimate objective is a fully functional, multiplayer, mobile-friendly Ludo game where friends can customise and broadcast their own memes and five-second audio clips whenever specific game events occur.
+
+Make Ludo Kalesh genuinely fun to play.

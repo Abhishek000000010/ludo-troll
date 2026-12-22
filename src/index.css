@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --bg-table: #fbf4e4;
+  --bg-table-deep: #f0e3c7;
+  --surface-card: #fffdf8;
+  --ink: #1f1712;
+  --ink-muted: #65574b;
+  --line: #231914;
+
+  --ludo-red: #e63946;
+  --ludo-red-soft: #fde8ea;
+  --ludo-red-dark: #a61b26;
+
+  --ludo-green: #1f9d55;
+  --ludo-green-soft: #e3f7eb;
+  --ludo-green-dark: #146638;
+
+  --ludo-yellow: #f4b400;
+  --ludo-yellow-soft: #fff6d6;
+  --ludo-yellow-dark: #9c7000;
+
+  --ludo-blue: #2563eb;
+  --ludo-blue-soft: #e6eefe;
+  --ludo-blue-dark: #183f9a;
+
+  --accent-kalesh: #ff6b2c;
+  --accent-kalesh-dark: #c9460e;
+
+  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--bg-table);
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(255, 107, 44, 0.12), transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.1), transparent 36%),
+    radial-gradient(circle at 82% 88%, rgba(31, 157, 85, 0.1), transparent 40%),
+    radial-gradient(circle at 18% 86%, rgba(244, 180, 0, 0.14), transparent 38%),
+    radial-gradient(rgba(31, 23, 18, 0.08) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Tactile comic sticker shadows */
+.card-sticker {
+  background: var(--surface-card);
+  border: 2.5px solid var(--ink);
+  box-shadow: 5px 5px 0 0 var(--ink);
+}
+
+.card-sticker-sm {
+  background: var(--surface-card);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 0 var(--ink);
+}
+
+.btn-tactile {
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 0 var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 0 var(--ink);
+  filter: brightness(1.03);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--ink);
+}
+
+.btn-tactile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+.token-valid-ring {
+  animation: pulse-ring 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.board-frame {
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 6px 0 0 var(--ink), 0 12px 24px -8px rgba(31, 23, 18, 0.24);
+  background: #fffdf7;
+}
+
+@media (min-width: 640px) {
+  .board-frame {
+    border-width: 3px;
+    box-shadow: 0 10px 0 0 var(--ink), 0 18px 36px -10px rgba(31, 23, 18, 0.25);
+  }
+}
+
+.safe-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
