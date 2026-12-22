@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   BASE_POSITION,
   BASE_SLOT_COORDS,
@@ -39,6 +39,146 @@ interface PositionedToken {
   isFinished: boolean;
   hopTick: number;
 }
+
+const BOARD_QUADRANTS: Array<{
+  color: PlayerColor;
+  x: number;
+  y: number;
+  arrow: { row: number; col: number; rotate: number };
+}> = [
+  { color: 'red', x: 0, y: 0, arrow: { row: 7, col: 0, rotate: 0 } },
+  { color: 'green', x: 9, y: 0, arrow: { row: 0, col: 7, rotate: 90 } },
+  { color: 'yellow', x: 9, y: 9, arrow: { row: 7, col: 14, rotate: 180 } },
+  { color: 'blue', x: 0, y: 9, arrow: { row: 14, col: 7, rotate: 270 } },
+];
+
+const START_CELLS = Object.entries(START_TRACK_INDEX) as Array<[PlayerColor, number]>;
+
+/**
+ * Memoized static 15x15 track, stars, arrows, home columns, and center diamond.
+ * Renders once so hopping tokens and dice rolls never repaint the entire board SVG.
+ */
+const StaticBoardLayer = memo(function StaticBoardLayer() {
+  return (
+    <>
+      <rect x="0" y="0" width="15" height="15" fill="#FFFDF7" />
+
+      {MAIN_TRACK_COORDS.map((coord, idx) => (
+        <rect
+          key={`track-${idx}`}
+          x={coord.col}
+          y={coord.row}
+          width={1}
+          height={1}
+          fill="#FFFDF7"
+          stroke="#231914"
+          strokeWidth="0.045"
+        />
+      ))}
+
+      {(Object.keys(HOME_COLUMN_COORDS) as PlayerColor[]).map((color) =>
+        HOME_COLUMN_COORDS[color].map((coord, idx) => (
+          <rect
+            key={`hc-${color}-${idx}`}
+            x={coord.col}
+            y={coord.row}
+            width={1}
+            height={1}
+            fill={PLAYER_THEME[color].main}
+            stroke="#231914"
+            strokeWidth="0.045"
+          />
+        ))
+      )}
+
+      {START_CELLS.map(([color, idx]) => {
+        const coord = MAIN_TRACK_COORDS[idx];
+        return (
+          <g key={`start-${color}`}>
+            <rect
+              x={coord.col}
+              y={coord.row}
+              width={1}
+              height={1}
+              fill={PLAYER_THEME[color].main}
+              stroke="#231914"
+              strokeWidth="0.045"
+            />
+            <g transform={`translate(${coord.col + 0.5}, ${coord.row + 0.5})`}>
+              <path d={STAR_PATH} fill="#FFFDF8" stroke="#1F1712" strokeWidth="0.04" />
+            </g>
+          </g>
+        );
+      })}
+
+      {STAR_SAFE_INDICES.map((idx) => {
+        const coord = MAIN_TRACK_COORDS[idx];
+        return (
+          <g
+            key={`star-${idx}`}
+            transform={`translate(${coord.col + 0.5}, ${coord.row + 0.5})`}
+          >
+            <circle r="0.39" fill="#FFF1C9" stroke="#231914" strokeWidth="0.03" />
+            <path d={STAR_PATH} fill="#F4B400" stroke="#1F1712" strokeWidth="0.04" />
+          </g>
+        );
+      })}
+
+      {BOARD_QUADRANTS.map(({ color, arrow }) => (
+        <g
+          key={`arrow-${color}`}
+          transform={`translate(${arrow.col + 0.5}, ${arrow.row + 0.5}) rotate(${arrow.rotate})`}
+        >
+          <polygon
+            points="-0.22,-0.22 0.25,0 -0.22,0.22 -0.09,0"
+            fill={PLAYER_THEME[color].main}
+            stroke="#1F1712"
+            strokeWidth="0.035"
+            strokeLinejoin="round"
+          />
+        </g>
+      ))}
+    </>
+  );
+});
+
+const CenterDiamond = memo(function CenterDiamond() {
+  return (
+    <g>
+      <rect x="6" y="6" width="3" height="3" fill="#FFFDF8" stroke="#1F1712" strokeWidth="0.07" />
+      <polygon
+        points="6,6 7.5,7.5 6,9"
+        fill={PLAYER_THEME.red.main}
+        stroke="#1F1712"
+        strokeWidth="0.055"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="6,6 9,6 7.5,7.5"
+        fill={PLAYER_THEME.green.main}
+        stroke="#1F1712"
+        strokeWidth="0.055"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="9,6 9,9 7.5,7.5"
+        fill={PLAYER_THEME.yellow.main}
+        stroke="#1F1712"
+        strokeWidth="0.055"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="6,9 9,9 7.5,7.5"
+        fill={PLAYER_THEME.blue.main}
+        stroke="#1F1712"
+        strokeWidth="0.055"
+        strokeLinejoin="round"
+      />
+      <circle cx="7.5" cy="7.5" r="0.34" fill="#FFFDF8" stroke="#1F1712" strokeWidth="0.06" />
+      <circle cx="7.5" cy="7.5" r="0.16" fill="#FF6B2C" />
+    </g>
+  );
+});
 
 export function LudoBoard({
   gameState,
@@ -127,20 +267,6 @@ export function LudoBoard({
     [gameState.players]
   );
 
-  const quadrants: Array<{
-    color: PlayerColor;
-    x: number;
-    y: number;
-    arrow: { row: number; col: number; rotate: number };
-  }> = [
-    { color: 'red', x: 0, y: 0, arrow: { row: 7, col: 0, rotate: 0 } },
-    { color: 'green', x: 9, y: 0, arrow: { row: 0, col: 7, rotate: 90 } },
-    { color: 'yellow', x: 9, y: 9, arrow: { row: 7, col: 14, rotate: 180 } },
-    { color: 'blue', x: 0, y: 9, arrow: { row: 14, col: 7, rotate: 270 } },
-  ];
-
-  const startCells = Object.entries(START_TRACK_INDEX) as Array<[PlayerColor, number]>;
-
   return (
     <div className="board-frame relative aspect-square w-full max-w-[min(100%,580px,62dvh)] lg:max-w-[580px] rounded-xl sm:rounded-2xl overflow-hidden select-none touch-manipulation">
       {/* Exact 15x15 SVG tabletop board */}
@@ -150,91 +276,10 @@ export function LudoBoard({
         role="img"
         aria-label="Classic 4-color Ludo board"
       >
-        <rect x="0" y="0" width="15" height="15" fill="#FFFDF7" />
-
-        {/* Subtle warm tint on outer track cells */}
-        {MAIN_TRACK_COORDS.map((coord, idx) => (
-          <rect
-            key={`track-${idx}`}
-            x={coord.col}
-            y={coord.row}
-            width={1}
-            height={1}
-            fill="#FFFDF7"
-            stroke="#231914"
-            strokeWidth="0.045"
-          />
-        ))}
-
-        {/* Colored home columns (5 cells each) */}
-        {(Object.keys(HOME_COLUMN_COORDS) as PlayerColor[]).map((color) =>
-          HOME_COLUMN_COORDS[color].map((coord, idx) => (
-            <rect
-              key={`hc-${color}-${idx}`}
-              x={coord.col}
-              y={coord.row}
-              width={1}
-              height={1}
-              fill={PLAYER_THEME[color].main}
-              stroke="#231914"
-              strokeWidth="0.045"
-            />
-          ))
-        )}
-
-        {/* Colored start squares */}
-        {startCells.map(([color, idx]) => {
-          const coord = MAIN_TRACK_COORDS[idx];
-          return (
-            <g key={`start-${color}`}>
-              <rect
-                x={coord.col}
-                y={coord.row}
-                width={1}
-                height={1}
-                fill={PLAYER_THEME[color].main}
-                stroke="#231914"
-                strokeWidth="0.045"
-              />
-              <g transform={`translate(${coord.col + 0.5}, ${coord.row + 0.5})`}>
-                <path d={STAR_PATH} fill="#FFFDF8" stroke="#1F1712" strokeWidth="0.04" />
-              </g>
-            </g>
-          );
-        })}
-
-        {/* Star safe cells on the outer track */}
-        {STAR_SAFE_INDICES.map((idx) => {
-          const coord = MAIN_TRACK_COORDS[idx];
-          return (
-            <g
-              key={`star-${idx}`}
-              transform={`translate(${coord.col + 0.5}, ${coord.row + 0.5})`}
-            >
-              <circle r="0.39" fill="#FFF1C9" stroke="#231914" strokeWidth="0.03" />
-              <path d={STAR_PATH} fill="#F4B400" stroke="#1F1712" strokeWidth="0.04" />
-            </g>
-          );
-        })}
-
-        {/* Home-column entry arrows */}
-        {quadrants.map(({ color, arrow }) => (
-          <g
-            key={`arrow-${color}`}
-            transform={`translate(${arrow.col + 0.5}, ${arrow.row + 0.5}) rotate(${arrow.rotate})`}
-          >
-            <polygon
-              points="-0.22,-0.22 0.25,0 -0.22,0.22 -0.09,0"
-              fill={PLAYER_THEME[color].main}
-              stroke="#1F1712"
-              strokeWidth="0.035"
-              strokeLinejoin="round"
-            />
-          </g>
-        ))}
+        <StaticBoardLayer />
 
         {/* Four 6x6 Base Yards */}
-        {quadrants.map(({ color, x, y }) => {
+        {BOARD_QUADRANTS.map(({ color, x, y }) => {
           const theme = PLAYER_THEME[color];
           const isTurn = gameState.currentTurn === color && gameState.status === 'playing';
           const isPlayingColor = activeColors.has(color);
@@ -303,44 +348,7 @@ export function LudoBoard({
         })}
 
         {/* Center 3x3 Home Diamond */}
-        <g>
-          <rect x="6" y="6" width="3" height="3" fill="#FFFDF8" stroke="#1F1712" strokeWidth="0.07" />
-          {/* Red triangle (left) */}
-          <polygon
-            points="6,6 7.5,7.5 6,9"
-            fill={PLAYER_THEME.red.main}
-            stroke="#1F1712"
-            strokeWidth="0.055"
-            strokeLinejoin="round"
-          />
-          {/* Green triangle (top) */}
-          <polygon
-            points="6,6 9,6 7.5,7.5"
-            fill={PLAYER_THEME.green.main}
-            stroke="#1F1712"
-            strokeWidth="0.055"
-            strokeLinejoin="round"
-          />
-          {/* Yellow triangle (right) */}
-          <polygon
-            points="9,6 9,9 7.5,7.5"
-            fill={PLAYER_THEME.yellow.main}
-            stroke="#1F1712"
-            strokeWidth="0.055"
-            strokeLinejoin="round"
-          />
-          {/* Blue triangle (bottom) */}
-          <polygon
-            points="6,9 9,9 7.5,7.5"
-            fill={PLAYER_THEME.blue.main}
-            stroke="#1F1712"
-            strokeWidth="0.055"
-            strokeLinejoin="round"
-          />
-          {/* Center brass medallion */}
-          <circle cx="7.5" cy="7.5" r="0.34" fill="#FFFDF8" stroke="#1F1712" strokeWidth="0.06" />
-          <circle cx="7.5" cy="7.5" r="0.16" fill="#FF6B2C" />
-        </g>
+        <CenterDiamond />
 
         {/* Outer board border reinforcement */}
         <rect x="0" y="0" width="15" height="15" fill="none" stroke="#1F1712" strokeWidth="0.08" />

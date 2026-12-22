@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { Swords } from 'lucide-react';
 import type { PlayerColor } from '../../engine/types';
@@ -18,7 +19,7 @@ interface LudoTokenProps {
   onClick?: () => void;
 }
 
-export function LudoToken({
+function LudoTokenComponent({
   tokenId,
   color,
   label,
@@ -103,24 +104,11 @@ export function LudoToken({
         <motion.button
           type="button"
           initial={false}
-          animate={
-            isSelectable
-              ? {
-                  scale: [scale * 1.06, scale * 1.18, scale * 1.06],
-                  y: [0, -2.5, 0],
-                }
-              : {
-                  scale: isFinished ? scale * 0.78 : scale,
-                  y: 0,
-                }
-          }
-          transition={
-            isSelectable
-              ? { duration: 1.05, repeat: Infinity, ease: 'easeInOut' }
-              : { type: 'spring', stiffness: 380, damping: 28 }
-          }
-          whileHover={isSelectable ? { scale: scale * 1.26, y: -4 } : undefined}
-          whileTap={isSelectable ? { scale: scale * 0.96 } : undefined}
+          animate={{
+            scale: isSelectable ? scale * 1.08 : isFinished ? scale * 0.78 : scale,
+          }}
+          transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+          whileTap={isSelectable ? { scale: scale * 0.94 } : undefined}
           onClick={isSelectable ? onClick : undefined}
           disabled={!isSelectable}
           aria-label={
@@ -130,7 +118,7 @@ export function LudoToken({
           }
           className={`relative w-full h-full rounded-full flex items-center justify-center focus:outline-none touch-manipulation ${
             isSelectable
-              ? 'cursor-pointer pointer-events-auto before:content-[""] before:absolute before:inset-[-9px] before:rounded-full'
+              ? 'cursor-pointer pointer-events-auto token-idle-bob before:content-[""] before:absolute before:inset-[-9px] before:rounded-full'
               : 'cursor-default pointer-events-none'
           }`}
         >
@@ -195,3 +183,5 @@ export function LudoToken({
     </motion.div>
   );
 }
+
+export const LudoToken = memo(LudoTokenComponent);

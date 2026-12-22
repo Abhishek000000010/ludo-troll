@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import type { PlayerColor } from '../../engine/types';
 import { PLAYER_THEME } from '../../lib/theme';
@@ -46,7 +47,7 @@ interface DiceWidgetProps {
   layout?: 'vertical' | 'horizontal';
 }
 
-export function DiceWidget({
+function DiceWidgetComponent({
   value,
   color,
   isRolling,
@@ -79,22 +80,17 @@ export function DiceWidget({
                 rotate: [0, -14, 16, -12, 10, 0],
                 scale: [1, 1.08, 0.94, 1.06, 1],
               }
-            : canRoll
-            ? { y: [0, -3, 0] }
-            : { y: 0, rotate: 0, scale: 1 }
+            : { rotate: 0, scale: 1 }
         }
         transition={
-          isRolling
-            ? { duration: 0.42, ease: 'easeInOut' }
-            : canRoll
-            ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
-            : { duration: 0.2 }
+          isRolling ? { duration: 0.42, ease: 'easeInOut' } : { duration: 0.18 }
         }
         className={`relative shrink-0 rounded-2xl border-[3px] border-[#1F1712] bg-[#FFFDF8] flex items-center justify-center transition-shadow touch-manipulation ${
           isHorizontal ? 'h-16 w-16' : 'h-20 w-20 sm:h-24 sm:w-24'
         } ${
           canRoll
-            ? 'cursor-pointer shadow-[0_5px_0_#1F1712] sm:shadow-[0_6px_0_#1F1712] hover:brightness-[1.02] active:translate-y-1 active:shadow-[0_2px_0_#1F1712]'
+            ? 'cursor-pointer shadow-[0_5px_0_#1F1712] sm:shadow-[0_6px_0_#1F1712] hover:brightness-[1.02] active:translate-y-1 active:shadow-[0_2px_0_#1F1712]' +
+              (isRolling ? '' : ' dice-idle-float')
             : 'cursor-not-allowed opacity-75 shadow-[0_3px_0_#1F1712]'
         }`}
         style={{
@@ -167,3 +163,5 @@ export function DiceWidget({
     </div>
   );
 }
+
+export const DiceWidget = memo(DiceWidgetComponent);

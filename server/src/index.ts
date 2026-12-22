@@ -437,8 +437,8 @@ io.on('connection', (socket) => {
       const { room, events, reactions } = await applyGameAction(data.roomCode, data.playerId, {
         type: 'ROLL_DICE',
       });
+      // Single broadcast cuts WebSocket payload & client re-renders in half
       io.to(data.roomCode).emit('game:events', { events, room });
-      io.to(data.roomCode).emit('room:state', { room });
       for (const reaction of reactions) {
         io.to(data.roomCode).emit('troll:event', reaction);
       }
@@ -460,8 +460,8 @@ io.on('connection', (socket) => {
         type: 'MOVE_TOKEN',
         tokenId,
       });
+      // Single broadcast cuts WebSocket payload & client re-renders in half
       io.to(data.roomCode).emit('game:events', { events, room });
-      io.to(data.roomCode).emit('room:state', { room });
       for (const reaction of reactions) {
         io.to(data.roomCode).emit('troll:event', reaction);
       }

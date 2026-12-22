@@ -27,15 +27,17 @@ export function TrollReactionOverlay({
 
   const pendingQueueRef = useRef<TrollReactionPayload[]>([]);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const dismissTimerRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
 
-  // Silently preload configured reaction media so popups appear instantaneously
+  // Silently preload configured reaction media once per URL
   useEffect(() => {
     for (const rawUrl of preloadUrls) {
       const url = resolveMediaUrl(rawUrl);
-      if (!url) continue;
+      if (!url || preloadedUrlsRef.current.has(url)) continue;
+      preloadedUrlsRef.current.add(url);
       if (/\.(mp3|wav|ogg|webm)$/i.test(url)) {
         const audio = new Audio();
         audio.preload = 'metadata';
@@ -209,14 +211,12 @@ export function TrollReactionOverlay({
                 </div>
               ) : active.audioUrl ? (
                 <div className="px-5 py-7 flex flex-col items-center gap-2.5 bg-[#FFF6D6]">
-                  <motion.div
-                    animate={{ scale: [1, 1.18, 1] }}
-                    transition={{ duration: 0.65, repeat: Infinity, ease: 'easeInOut' }}
-                    className="h-14 w-14 rounded-2xl border-[2.5px] border-[#1F1712] flex items-center justify-center shadow-[3px_3px_0_#1F1712]"
+                  <div
+                    className="h-14 w-14 rounded-2xl border-[2.5px] border-[#1F1712] flex items-center justify-center shadow-[3px_3px_0_#1F1712] animate-pulse"
                     style={{ backgroundColor: activeTheme.main, color: activeTheme.textOnMain }}
                   >
                     <Volume2 className="w-7 h-7" />
-                  </motion.div>
+                  </div>
                   <p className="font-display font-bold text-lg text-[#1F1712] text-center">
                     {activeMeta.label}!
                   </p>
